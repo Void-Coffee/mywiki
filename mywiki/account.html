@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>My Characters — MyWiki</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="topbar">
+    <div class="logo"><a href="index.html" style="text-decoration:none;color:inherit">MyWiki</a></div>
+    <div class="topbar-links"><a href="index.html">Main Page</a></div>
+    <div id="userPanel"></div>
+    <button class="theme-btn" onclick="toggleTheme()">🌓</button>
+</div>
+
+<div class="layout">
+    <aside class="sidebar">
+        <h2>My Account</h2>
+        <a href="index.html">🏠 Main Page</a>
+        <a href="editor.html">✏️ Create Character</a>
+        <a href="info.html">ℹ️ About</a>
+    </aside>
+
+    <main class="content">
+        <h1 id="accountTitle">My Characters</h1>
+        <p id="accountSubtitle" style="color:var(--text-soft)">Characters you have created.</p>
+        <div id="myCharacters" class="card-grid" style="margin-top:20px">
+            <a href="editor.html" class="add-card">
+                <div class="plus">+</div>
+                <p>Create new</p>
+            </a>
+        </div>
+    </main>
+
+    <aside class="infobox">
+        <h3>👤 Account</h3>
+        <p id="accountInfo" style="color:var(--text-soft);font-size:14px">Loading...</p>
+    </aside>
+</div>
+
+<script src="auth.js"></script>
+<script src="auth-ui.js"></script>
+<script>
+function toggleTheme() {
+    document.body.classList.toggle('light');
+    localStorage.setItem('theme', document.body.classList.contains('light') ? 'light' : 'dark');
+}
+if (localStorage.getItem('theme') === 'light') document.body.classList.add('light');
+
+(async () => {
+    const res = await fetch('api/session.php', { credentials: 'include' });
+    const text = await res.text();
+    const user = text && text !== 'null' ? JSON.parse(text) : null;
+
+    renderUserPanel(user);
+
+    if (!user) {
+        window.location.href = 'login.html';
+        return;
+    }
+
+    document.getElementById('accountTitle').textContent = (user.nickname || user.username) + "'s Characters";
+    document.getElementById('accountInfo').innerHTML =
+        '<strong style="color:var(--text-main)">' + (user.nickname || user.username) + '</strong><br>' +
+        '<span style="font-size:12px;opacity:0.6">@' + user.username + '</span>';
+
+    // Load only this user's characters
+    const cRes = await fetch('api/characters_list.php', { credentials: 'include' });
+    const data = await cRes.json();
+
+    const grid = document.getElementById('myCharacters');
+    const mine = (data.characters || []).filter(c => c.author === user.username);
+
+    mine.forEach(char => {
+        const card = document.createElement('a');
+        card.href = 'view.html?id=' + char.id;
+        card.className = 'character-card';
+
+        const img = document.createElement('img');
+        img.src = char.image || 'placeholder.gif';
+        img.alt = char.name;
+
+        const h3 = document.createElement('h3');
+        h3.textContent = char.name;
+
+        const p = document.createElement('p');
+        p.textContent = (char.description || '').slice(0, 80) + (char.description?.length > 80 ? '…' : '');
+
+        const badge = document.createElement('span');
+        badge.textContent = char.visibility === 'private' ? '🔒 Private' : '🌐 Public';
+        badge.style.cssText = 'font-size:11px;color:var(--text-soft);margin-top:4px;display:block';
+
+        card.appendChild(img);
+        card.appendChild(h3);
+        card.appendChild(p);
+        card.appendChild(badge);
+        grid.insertBefore(card, grid.firstChild);
+    });
+
+    if (mine.length === 0) {
+        const msg = document.createElement('p');
+        msg.style.color = 'var(--text-soft)';
+        msg.textContent = "You haven't created any characters yet.";
+        grid.appendChild(msg);
+    }
+})();
+</script>
+</body>
+</html>

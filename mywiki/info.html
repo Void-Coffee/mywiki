@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>About — MyWiki</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="topbar">
+    <div class="logo"><a href="index.html" style="text-decoration:none;color:inherit">MyWiki</a></div>
+    <div class="topbar-links"><a href="index.html">Main Page</a></div>
+    <div id="userPanel"></div>
+    <button class="theme-btn" onclick="toggleTheme()">🌓</button>
+</div>
+
+<div class="layout">
+    <aside class="sidebar">
+        <h2>Navigation</h2>
+        <a href="index.html">🏠 Main Page</a>
+        <a href="editor.html">✏️ Create Character</a>
+        <a href="account.html">👤 My Characters</a>
+    </aside>
+
+    <main class="content">
+        <h1>ℹ️ About MyWiki</h1>
+        <p>Welcome to <strong>MyWiki</strong> — a fan-made wiki platform inspired by Fandom, built for creating and sharing original characters.</p>
+
+        <h2>What can you do here?</h2>
+        <p>Create detailed character pages with descriptions, infoboxes, sections, tabs, galleries and custom colour themes. Set pages to public so anyone can browse them, or private so only you can see them.</p>
+
+        <h2>How to get started</h2>
+        <p>Register an account, pick a nickname, then hit <strong>+ Create</strong> to make your first character page. Fill in whatever fields you want — only the name is required.</p>
+
+        <h2>Markdown in descriptions</h2>
+        <p>In the description and section fields you can use basic formatting:</p>
+        <ul>
+            <li><code>**bold text**</code> → <strong>bold text</strong></li>
+            <li><code>*italic text*</code> → <em>italic text</em></li>
+            <li><code>* item</code> → bullet list item</li>
+        </ul>
+
+        <h2>Privacy</h2>
+        <p>Private characters are only visible to you when logged in. Public characters can be seen and liked by any visitor.</p>
+    </main>
+
+    <aside class="infobox">
+        <h3>MyWiki</h3>
+        <p style="color:var(--text-soft);font-size:14px">A fan character wiki platform.</p>
+        <hr style="border-color:rgba(139,92,246,0.2);margin:12px 0">
+        <p style="color:var(--text-soft);font-size:13px">Built with PHP + MySQL + vanilla JS.</p>
+    </aside>
+</div>
+
+<script src="auth.js"></script>
+<script src="auth-ui.js"></script>
+<script>
+function toggleTheme() {
+    document.body.classList.toggle('light');
+    localStorage.setItem('theme', document.body.classList.contains('light') ? 'light' : 'dark');
+}
+if (localStorage.getItem('theme') === 'light') document.body.classList.add('light');
+initUserPanel();
+</script>
+</body>
+</html>

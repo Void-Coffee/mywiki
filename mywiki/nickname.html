@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Set your nickname — MyWiki</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .nickname-wrap {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        .nickname-box {
+            background: var(--bg-sidebar);
+            border: 1px solid var(--accent-purple);
+            border-radius: 20px;
+            padding: 40px;
+            width: 100%;
+            max-width: 420px;
+            box-shadow: 0 0 30px rgba(139,92,246,0.15);
+        }
+        .nickname-box h1 {
+            margin-top: 0;
+            color: var(--accent-violet);
+            font-size: 22px;
+        }
+        .nickname-box p {
+            color: var(--text-soft);
+            margin-bottom: 20px;
+        }
+        #nicknameStatus {
+            font-size: 13px;
+            margin-top: -8px;
+            margin-bottom: 10px;
+            min-height: 18px;
+        }
+        .status-ok   { color: #22c55e; }
+        .status-bad  { color: #ef4444; }
+        .status-checking { color: var(--text-soft); }
+    </style>
+</head>
+<body>
+
+<div class="topbar">
+    <div class="logo">MyWiki</div>
+</div>
+
+<div class="nickname-wrap">
+    <div class="nickname-box">
+        <h1>Choose your nickname</h1>
+        <p>This is the name other users will see on your characters and comments. You can only set it once — choose wisely!</p>
+
+        <input type="text" id="nicknameInput" placeholder="Your nickname..." maxlength="30" autocomplete="off">
+        <div id="nicknameStatus"></div>
+
+        <button id="saveBtn" class="topbar-btn" style="width:100%;padding:12px;" onclick="saveNickname()">
+            Continue →
+        </button>
+    </div>
+</div>
+
+<script src="auth.js"></script>
+<script>
+    let debounceTimer = null;
+    let lastChecked   = '';
+    let isAvailable   = false;
+
+    const input  = document.getElementById('nicknameInput');
+    const status = document.getElementById('nicknameStatus');
+    const btn    = document.getElementById('saveBtn');
+
+    // Redirect if not logged in
+    (async () => {
+        const user = await getSession();
+        if (!user) {
+            window.location.href = 'login.html';
+            return;
+        }
+        // Already has nickname — skip this page
+        if (user.nickname) {
+            window.location.href = 'index.html';
+        }
+    })();
+
+    input.addEventListener('input', () => {
+        const val = input.value.trim();
+        clearTimeout(debounceTimer);
+
+        if (!val) {
+            status.textContent = '';
+            status.className   = '';
+            isAvailable = false;
+            return;
+        }
+
+        if (val.length < 2) {
+            status.textContent = 'Too short (min 2 characters)';
+            status.className   = 'status-bad';
+            isAvailable = false;
+            return;
+        }
+
+        status.textContent = 'Checking…';
+        status.className   = 'status-checking';
+
+        debounceTimer = setTimeout(async () => {
+            if (val === lastChecked) return;
+            lastChecked = val;
+
+            const res  = await fetch('api/check_nickname.php?nickname=' + encodeURIComponent(val));
+            const data = await res.json();
+
+            if (data.taken) {
+                status.textContent = '✗ Already taken';
+                status.className   = 'status-bad';
+                isAvailable = false;
+            } else {
+                status.textContent = '✓ Available!';
+                status.className   = 'status-ok';
+                isAvailable = true;
+            }
+        }, 400);
+    });
+
+    async function saveNickname() {
+        const nickname = input.value.trim();
+
+        if (!nickname) { status.textContent = 'Please enter a nickname'; status.className = 'status-bad'; return; }
+        if (!isAvailable) { status.textContent = 'Please choose an available nickname'; status.className = 'status-bad'; return; }
+
+        btn.disabled    = true;
+        btn.textContent = 'Saving…';
+
+        const res  = await fetch('api/set_nickname.php', {
+            method:      'POST',
+            headers:     { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body:        JSON.stringify({ nickname }),
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+            status.textContent = data.error || 'Failed to save nickname';
+            status.className = 'status-bad';
+            btn.disabled    = false;
+            btn.textContent = 'Continue →';
+            return;
+        }
+
+        const sess = await getSession();
+        if (sess && sess.username) {
+            window.location.href = 'profile.html?user=' + encodeURIComponent(sess.username) + '&setup=1';
+        } else {
+            window.location.href = 'index.html';
+        }
+    }
+</script>
+</body>
+</html>

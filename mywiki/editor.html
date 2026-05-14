@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Editor — MyWiki</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .editor-layout {
+            display: grid;
+            grid-template-columns: 200px 1fr 280px;
+            gap: 20px;
+            padding: 20px;
+        }
+        .editor-sidebar {
+            background: var(--bg-sidebar);
+            border-right: 1px solid rgba(139,92,246,0.2);
+            padding: 20px;
+            height: 100vh;
+            position: sticky;
+            top: 0;
+            backdrop-filter: blur(10px);
+            font-size: 14px;
+        }
+        .editor-sidebar h2 { color:var(--accent-violet); margin-bottom:16px; font-size:16px; }
+        .editor-sidebar a  { display:block; color:var(--text-soft); margin:8px 0; text-decoration:none; }
+        .editor-sidebar a:hover { color:var(--accent-violet); }
+
+        .editor-card {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(139,92,246,0.2);
+            border-radius: 14px;
+            padding: 20px;
+            margin-bottom: 16px;
+        }
+        .editor-card h2 {
+            margin: 0 0 14px;
+            font-size: 15px;
+            color: var(--accent-violet);
+            border-bottom: 1px solid rgba(139,92,246,0.15);
+            padding-bottom: 8px;
+        }
+
+        .btn-primary {
+            background: var(--accent-violet);
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            padding: 12px 24px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            width: 100%;
+            margin-bottom: 6px;
+            transition: opacity 0.2s;
+        }
+        .btn-primary:hover { opacity: 0.85; }
+        .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .btn-add {
+            background: rgba(139,92,246,0.1);
+            color: var(--accent-violet);
+            border: 1px dashed rgba(139,92,246,0.5);
+            border-radius: 8px;
+            padding: 7px 16px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 8px;
+            transition: background 0.2s;
+        }
+        .btn-add:hover { background: rgba(139,92,246,0.2); }
+
+        .btn-remove {
+            background: rgba(239,68,68,0.1);
+            color: #f87171;
+            border: 1px solid rgba(239,68,68,0.3);
+            border-radius: 6px;
+            padding: 4px 10px;
+            font-size: 12px;
+            cursor: pointer;
+            margin-top: 6px;
+        }
+        .btn-remove:hover { background: rgba(239,68,68,0.2); }
+
+        .dynamic-row {
+            background: rgba(255,255,255,0.02);
+            border: 1px solid rgba(139,92,246,0.12);
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 10px;
+        }
+        .dynamic-row input  { margin-bottom: 8px; }
+        .dynamic-row textarea { margin-bottom: 4px; min-height: 80px; }
+
+        /* Color picker with live swatch preview */
+        .color-row { display:flex; gap:20px; flex-wrap:wrap; margin-top:4px; }
+        .color-label {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            font-size: 13px;
+            color: var(--text-soft);
+        }
+        .color-preview-wrap {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .color-swatch {
+            width: 32px; height: 32px;
+            border-radius: 8px;
+            border: 2px solid rgba(255,255,255,0.15);
+            cursor: pointer;
+            transition: transform 0.15s;
+        }
+        .color-swatch:hover { transform: scale(1.1); }
+        .color-hex {
+            font-size: 13px;
+            color: var(--text-soft);
+            font-family: monospace;
+        }
+        input[type=color] { display:none; }
+
+        .editor-select {
+            width: 100%;
+            padding: 10px;
+            border-radius: 10px;
+            border: 1px solid rgba(139,92,246,0.3);
+            background: var(--input-bg);
+            color: var(--text-main);
+            font-size: 14px;
+            cursor: pointer;
+            margin-bottom: 0;
+        }
+
+        .upload-label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(139,92,246,0.08);
+            border: 1px dashed rgba(139,92,246,0.4);
+            border-radius: 10px;
+            padding: 10px 14px;
+            cursor: pointer;
+            font-size: 13px;
+            color: var(--text-soft);
+            margin-bottom: 10px;
+            transition: background 0.2s;
+        }
+        .upload-label:hover { background: rgba(139,92,246,0.15); }
+        .upload-label input[type=file] { display:none; }
+
+        .gallery-preview-row { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+        .gallery-preview-row img { width:72px; height:72px; object-fit:cover; border-radius:8px; cursor:pointer; border:2px solid transparent; transition:border-color 0.2s; }
+        .gallery-preview-row img:hover { border-color:#ef4444; }
+
+        .markdown-hint { display:flex; gap:14px; padding:7px 12px; margin-bottom:8px; background:rgba(139,92,246,0.07); border:1px solid rgba(139,92,246,0.18); border-radius:8px; font-size:12px; color:var(--text-soft); flex-wrap:wrap; }
+        .markdown-hint span b { color:var(--text-main); }
+        .markdown-hint span i { color:var(--text-main); }
+
+        .preview-box { min-height:100px; padding:16px; border-radius:10px; background:rgba(255,255,255,0.02); border:1px solid rgba(139,92,246,0.2); }
+
+        .editor-box { min-height:160px; resize:vertical; }
+
+        /* Light mode */
+        .light .editor-card { background:#fff; border-color:rgba(234,88,12,0.2); }
+        .light .editor-sidebar { background:#fff3e0; border-right-color:rgba(234,88,12,0.2); }
+        .light .dynamic-row { background:rgba(234,88,12,0.03); border-color:rgba(234,88,12,0.12); }
+        .light .upload-label { background:rgba(234,88,12,0.06); border-color:rgba(234,88,12,0.3); }
+        .light .preview-box { background:#fff8f0; border-color:rgba(234,88,12,0.2); }
+        .light .btn-add { background:rgba(234,88,12,0.08); color:var(--accent-violet); border-color:var(--accent-violet); }
+        .light .markdown-hint { background:rgba(234,88,12,0.06); border-color:rgba(234,88,12,0.2); }
+    </style>
+</head>
+<body>
+
+<div class="topbar">
+    <div class="logo">MyWiki</div>
+    <div class="topbar-links"><a href="index.html">Main Page</a></div>
+    <div id="userPanel"></div>
+    <button class="theme-btn" onclick="toggleTheme()">🌓</button>
+</div>
+
+<div class="editor-layout">
+
+    <aside class="editor-sidebar">
+        <h2>✏️ Editor</h2>
+        <a href="index.html">⬅ Back to wiki</a>
+        <hr style="border-color:rgba(139,92,246,0.2);margin:14px 0;">
+        <p style="color:var(--text-soft);font-size:12px;line-height:1.7">
+            Fill in the fields.<br>
+            Preview updates live as you type.
+        </p>
+    </aside>
+
+    <main style="padding:20px 0;">
+        <h1 id="editorTitle" style="margin-bottom:20px">Create Character</h1>
+
+        <button id="saveBtn" class="btn-primary" onclick="saveCharacter()">💾 Save Character</button>
+
+        <!-- Basic Info -->
+        <div class="editor-card">
+            <h2>📝 Basic Info</h2>
+            <input type="text" id="name" placeholder="Character name *">
+            <div class="markdown-hint">
+                <span><b>**bold**</b></span>
+                <span><i>*italic*</i></span>
+                <span>* item → bullet list</span>
+            </div>
+            <textarea id="desc" class="editor-box" placeholder="Character description..."></textarea>
+            <textarea id="quote" placeholder='Memorable quote, e.g. "I will not fall."' style="min-height:60px;margin-top:8px;"></textarea>
+        </div>
+
+        <!-- Settings -->
+        <div class="editor-card">
+            <h2>⚙️ Settings</h2>
+
+            <label style="color:var(--text-soft);font-size:13px;display:block;margin-bottom:6px">Visibility</label>
+            <select id="visibility" class="editor-select" style="margin-bottom:16px">
+                <option value="public">🌐 Public — anyone can see</option>
+                <option value="private">🔒 Private — only you</option>
+            </select>
+
+            <label style="color:var(--text-soft);font-size:13px;display:block;margin-bottom:8px">
+                Categories <span style="font-size:11px;opacity:0.7">(comma separated)</span>
+            </label>
+            <input type="text" id="categories" placeholder="e.g. Villain, Mage, OC">
+
+            <label style="color:var(--text-soft);font-size:13px;display:block;margin:14px 0 10px">Page accent colours</label>
+            <div class="color-row">
+                <label class="color-label">
+                    Main colour
+                    <div class="color-preview-wrap">
+                        <div class="color-swatch" id="mainSwatch" onclick="document.getElementById('mainColor').click()" style="background:#8b5cf6"></div>
+                        <span class="color-hex" id="mainHex">#8b5cf6</span>
+                        <input type="color" id="mainColor" value="#8b5cf6"
+                            oninput="document.getElementById('mainSwatch').style.background=this.value; document.getElementById('mainHex').textContent=this.value; updatePreview()">
+                    </div>
+                </label>
+                <label class="color-label">
+                    Accent colour
+                    <div class="color-preview-wrap">
+                        <div class="color-swatch" id="accentSwatch" onclick="document.getElementById('accentColor').click()" style="background:#3b82f6"></div>
+                        <span class="color-hex" id="accentHex">#3b82f6</span>
+                        <input type="color" id="accentColor" value="#3b82f6"
+                            oninput="document.getElementById('accentSwatch').style.background=this.value; document.getElementById('accentHex').textContent=this.value; updatePreview()">
+                    </div>
+                </label>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="editor-card">
+            <h2>📑 Tabs <span style="font-size:12px;color:var(--text-soft);font-weight:400">(optional extra pages)</span></h2>
+            <div id="tabs"></div>
+            <button class="btn-add" onclick="addTab()">+ Add Tab</button>
+        </div>
+
+        <!-- Sections -->
+        <div class="editor-card">
+            <h2>📄 Sections</h2>
+            <div id="sections"></div>
+            <button class="btn-add" onclick="addSection()">+ Add Section</button>
+        </div>
+
+        <!-- Gallery -->
+        <div class="editor-card">
+            <h2>🖼️ Gallery</h2>
+            <label class="upload-label">
+                📁 Choose images (multiple allowed)
+                <input type="file" id="galleryUpload" multiple accept="image/*">
+            </label>
+            <div id="galleryPreview" class="gallery-preview-row"></div>
+        </div>
+
+        <!-- Preview -->
+        <div class="editor-card">
+            <h2>👁️ Live Preview</h2>
+            <div id="previewBox" class="preview-box"></div>
+        </div>
+
+        <button id="saveBtnBottom" class="btn-primary" onclick="saveCharacter()">💾 Save Character</button>
+    </main>
+
+    <!-- Infobox sidebar -->
+    <aside style="padding:20px 0;">
+        <div class="editor-card">
+            <h2>📋 Infobox</h2>
+            <label class="upload-label">
+                📷 Upload main image
+                <input type="file" id="imageUpload" accept="image/*">
+            </label>
+            <input type="hidden" id="image">
+            <div id="imagePreview" style="margin-bottom:10px;"></div>
+
+            <label style="color:var(--text-soft);font-size:12px;display:block;margin-bottom:8px">Info rows (label + value)</label>
+            <div id="infoboxFields"></div>
+            <button class="btn-add" onclick="addInfo()">+ Add row</button>
+        </div>
+    </aside>
+
+</div>
+
+<script src="auth.js"></script>
+<script src="auth-ui.js"></script>
+<script src="editor.js"></script>
+</body>
+</html>

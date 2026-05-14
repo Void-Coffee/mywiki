@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>MyWiki</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="topbar">
+    <div class="logo-area">
+        <span class="logo">MyWiki</span>
+        <button class="theme-btn" onclick="toggleTheme()">🌓</button>
+    </div>
+    <div class="topbar-links"></div>
+    <div id="userPanel"></div>
+</div>
+
+<div class="layout">
+    <aside class="sidebar">
+        <h2>MyWiki</h2>
+        <input type="text" placeholder="Search..." class="search" id="searchInput">
+        <nav id="categoryNav">
+            <a href="index.html">🏠 All Characters</a>
+            <div id="categoriesList"></div>
+        </nav>
+    </aside>
+    <main class="content">
+        <h1>Welcome to MyWiki</h1>
+        <p>Browse characters below, or <strong>sign up</strong> to create your own.</p>
+        <h2>Characters</h2>
+        <div id="charactersList" class="card-grid">
+            <a href="editor.html" class="add-card">
+                <div class="plus">+</div>
+                <p>Add new character</p>
+            </a>
+        </div>
+    </main>
+</div>
+
+<script src="auth.js"></script>
+<script src="auth-ui.js"></script>
+<script>
+function toggleTheme() {
+    document.body.classList.toggle('light');
+    localStorage.setItem('theme', document.body.classList.contains('light') ? 'light' : 'dark');
+}
+if (localStorage.getItem('theme') === 'light') document.body.classList.add('light');
+initUserPanel();
+</script>
+<script src="main.js"></script>
+</body>
+</html>

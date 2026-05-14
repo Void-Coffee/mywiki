@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Profile — MyWiki</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .profile-header { display:flex; align-items:flex-start; gap:24px; margin-bottom:28px; flex-wrap:wrap; }
+        .profile-avatar { width:96px; height:96px; border-radius:50%; border:3px solid var(--accent-violet); object-fit:cover; flex-shrink:0; background:linear-gradient(135deg,var(--accent-violet),var(--accent-blue)); display:flex; align-items:center; justify-content:center; font-size:36px; font-weight:700; color:#fff; }
+        .profile-info { flex:1; }
+        .profile-info h1 { margin:0 0 4px; font-size:1.6rem; }
+        .profile-info .profile-username { color:var(--text-soft); font-size:14px; margin-bottom:10px; }
+        .profile-info .profile-bio { color:var(--text-soft); line-height:1.7; font-size:14px; }
+        .profile-edit-btn { background:var(--accent-violet); color:#fff; border:none; border-radius:8px; padding:8px 18px; font-size:13px; font-weight:600; cursor:pointer; margin-top:10px; }
+        .profile-edit-form { background:rgba(255,255,255,0.03); border:1px solid rgba(139,92,246,0.2); border-radius:14px; padding:20px; margin-bottom:24px; }
+        .profile-edit-form h2 { margin-top:0; color:var(--accent-violet); font-size:16px; }
+        .avatar-upload { display:flex; align-items:center; gap:12px; margin-bottom:12px; }
+        .avatar-upload label { cursor:pointer; }
+        .avatar-preview { width:64px; height:64px; border-radius:50%; object-fit:cover; border:2px solid var(--accent-violet); }
+    </style>
+</head>
+<body>
+<div class="topbar">
+    <div class="logo"><a href="index.html" style="text-decoration:none;color:inherit">MyWiki</a></div>
+    <div class="topbar-links"><a href="index.html">Main Page</a></div>
+    <div id="userPanel"></div>
+    <button class="theme-btn" onclick="toggleTheme()">🌓</button>
+</div>
+
+<div class="layout">
+    <aside class="sidebar">
+        <h2>Profile</h2>
+        <a href="index.html">🏠 Main Page</a>
+        <a href="editor.html">✏️ Create</a>
+    </aside>
+
+    <main class="content" id="profileContent">
+        <p style="color:var(--text-soft)">Loading...</p>
+    </main>
+
+    <aside class="infobox" id="profileInfobox"></aside>
+</div>
+
+<script src="auth.js"></script>
+<script src="auth-ui.js"></script>
+<script>
+function toggleTheme() {
+    document.body.classList.toggle('light');
+    localStorage.setItem('theme', document.body.classList.contains('light') ? 'light' : 'dark');
+}
+if (localStorage.getItem('theme') === 'light') document.body.classList.add('light');
+
+const params     = new URLSearchParams(window.location.search);
+const targetUser = params.get('user');
+const isSetup    = params.get('setup') === '1';
+
+(async () => {
+    // Get session
+    const sr = await fetch('api/session.php', { credentials:'include' });
+    const st = await sr.text();
+    const me = st && st !== 'null' ? JSON.parse(st) : null;
+    renderUserPanel(me);
+
+    if (!targetUser) {
+        if (me) window.location.href = 'profile.html?user=' + encodeURIComponent(me.username);
+        else window.location.href = 'login.html';
+        return;
+    }
+
+    // Load profile data
+    const res  = await fetch('api/profile_get.php?username=' + encodeURIComponent(targetUser), { credentials:'include' });
+    if (!res.ok) { document.getElementById('profileContent').innerHTML = '<h2>User not found</h2>'; return; }
+    const data = await res.json();
+
+    const isOwn = me && me.username === data.username;
+    const main  = document.getElementById('profileContent');
+    while (main.firstChild) main.removeChild(main.firstChild);
+
+    // Edit form (own profile or setup mode)
+    if (isOwn) {
+        const form = document.createElement('div');
+        form.className = 'profile-edit-form';
+
+        const formTitle = document.createElement('h2');
+        formTitle.textContent = isSetup ? '👋 Set up your profile' : '✏️ Edit Profile';
+        form.appendChild(formTitle);
+
+        // Avatar upload
+        const avatarRow = document.createElement('div');
+        avatarRow.className = 'avatar-upload';
+        let avatarBase64 = data.avatar || '';
+        const avatarPrev = document.createElement('div');
+        avatarPrev.style.cssText = 'width:64px;height:64px;border-radius:50%;border:2px solid var(--accent-violet);overflow:hidden;flex-shrink:0;background:linear-gradient(135deg,var(--accent-violet),var(--accent-blue));display:flex;align-items:center;justify-content:center;font-size:24px;color:#fff;font-weight:700;';
+        if (data.avatar) { const i = document.createElement('img'); i.src = data.avatar; i.style.cssText='width:100%;height:100%;object-fit:cover;'; avatarPrev.appendChild(i); }
+        else { avatarPrev.textContent = (data.nickname || data.username)[0].toUpperCase(); }
+
+        const uploadLabel = document.createElement('label');
+        uploadLabel.className = 'upload-label';
+        uploadLabel.style.cssText = 'margin:0;padding:8px 14px;font-size:13px;';
+        uploadLabel.textContent = '📷 Upload photo';
+        const fileInput = document.createElement('input');
+        fileInput.type = 'file'; fileInput.accept = 'image/*'; fileInput.style.display = 'none';
+        fileInput.onchange = () => {
+            const f = fileInput.files[0]; if (!f) return;
+            const r = new FileReader();
+            r.onload = e => {
+                avatarBase64 = e.target.result;
+                while(avatarPrev.firstChild) avatarPrev.removeChild(avatarPrev.firstChild);
+                const img = document.createElement('img'); img.src = avatarBase64;
+                img.style.cssText='width:100%;height:100%;object-fit:cover;'; avatarPrev.appendChild(img);
+            };
+            r.readAsDataURL(f);
+        };
+        uploadLabel.appendChild(fileInput);
+        avatarRow.appendChild(avatarPrev); avatarRow.appendChild(uploadLabel);
+        form.appendChild(avatarRow);
+
+        // Nickname
+        if (!data.nickname || isSetup) {
+            const nl = document.createElement('label'); nl.style.cssText='font-size:13px;color:var(--text-soft);display:block;margin-bottom:4px'; nl.textContent = 'Nickname';
+            const ni = document.createElement('input'); ni.type='text'; ni.id='editNickname'; ni.value = data.nickname || ''; ni.placeholder='Your display name'; ni.maxLength=30;
+            form.appendChild(nl); form.appendChild(ni);
+        }
+
+        // Bio
+        const bl = document.createElement('label'); bl.style.cssText='font-size:13px;color:var(--text-soft);display:block;margin-bottom:4px;margin-top:10px'; bl.textContent = 'Bio';
+        const bi = document.createElement('textarea'); bi.id='editBio'; bi.value = data.bio || ''; bi.placeholder='Tell people about yourself...'; bi.style.minHeight='80px';
+        form.appendChild(bl); form.appendChild(bi);
+
+        const saveBtn = document.createElement('button');
+        saveBtn.className = 'profile-edit-btn'; saveBtn.textContent = isSetup ? 'Save & Continue →' : 'Save profile';
+        saveBtn.onclick = async () => {
+            const nickname = document.getElementById('editNickname')?.value.trim() || '';
+            const bio      = document.getElementById('editBio').value.trim();
+            saveBtn.disabled = true; saveBtn.textContent = 'Saving…';
+            const r = await fetch('api/profile_save.php', {
+                method:'POST', headers:{'Content-Type':'application/json'},
+                credentials:'include',
+                body: JSON.stringify({ nickname, bio, avatar: avatarBase64 }),
+            });
+            const d = await r.json();
+            if (!r.ok) { saveBtn.disabled=false; saveBtn.textContent='Save profile'; alert(d.error||'Failed'); return; }
+            window.location.href = isSetup ? 'index.html' : 'profile.html?user=' + encodeURIComponent(targetUser);
+        };
+        form.appendChild(saveBtn);
+        main.appendChild(form);
+    }
+
+    // Profile header
+    const header = document.createElement('div');
+    header.className = 'profile-header';
+
+    const avatarEl = document.createElement('div'); avatarEl.className = 'profile-avatar';
+    if (data.avatar) {
+        const img = document.createElement('img'); img.src = data.avatar; img.alt = data.username;
+        img.style.cssText='width:100%;height:100%;object-fit:cover;border-radius:50%;';
+        avatarEl.appendChild(img);
+    } else {
+        avatarEl.textContent = (data.nickname || data.username)[0].toUpperCase();
+    }
+
+    const info = document.createElement('div'); info.className = 'profile-info';
+    const h1 = document.createElement('h1'); h1.textContent = data.nickname || data.username;
+    const uname = document.createElement('p'); uname.className = 'profile-username'; uname.textContent = '@' + data.username;
+    const bio = document.createElement('p'); bio.className = 'profile-bio'; bio.textContent = data.bio || 'No bio yet.';
+
+    info.appendChild(h1); info.appendChild(uname); info.appendChild(bio);
+    header.appendChild(avatarEl); header.appendChild(info);
+    main.appendChild(header);
+
+    // Their characters
+    const h2 = document.createElement('h2'); h2.textContent = (data.nickname || data.username) + "'s Characters";
+    main.appendChild(h2);
+
+    const grid = document.createElement('div'); grid.className = 'card-grid';
+    if (isOwn) {
+        const addCard = document.createElement('a'); addCard.href = 'editor.html'; addCard.className = 'add-card';
+        addCard.innerHTML = '<div class="plus">+</div><p>Create new</p>';
+        grid.appendChild(addCard);
+    }
+
+    (data.characters || []).forEach(char => {
+        const card = document.createElement('a'); card.href = 'view.html?id=' + char.id; card.className = 'character-card';
+        const img = document.createElement('img'); img.src = char.image || 'placeholder.gif'; img.alt = char.name;
+        const h3 = document.createElement('h3'); h3.textContent = char.name;
+        const p = document.createElement('p'); p.textContent = (char.description||'').slice(0,80);
+        card.appendChild(img); card.appendChild(h3); card.appendChild(p);
+        grid.appendChild(card);
+    });
+
+    if (!data.characters?.length && !isOwn) {
+        const p = document.createElement('p'); p.style.color='var(--text-soft)'; p.textContent='No public characters yet.';
+        grid.appendChild(p);
+    }
+    main.appendChild(grid);
+})();
+</script>
+</body>
+</html>

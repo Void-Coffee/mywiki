@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>View Character — MyWiki</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .action-bar { display:flex; gap:8px; margin-bottom:18px; flex-wrap:wrap; }
+        .action-bar button, .action-bar a { padding:7px 16px; border-radius:8px; border:1px solid transparent; font-size:14px; font-weight:600; cursor:pointer; text-decoration:none; transition:opacity 0.2s,transform 0.15s; display:inline-block; }
+        .action-bar button:hover,.action-bar a:hover { opacity:.85; transform:translateY(-1px); }
+        .btn-like   { background:rgba(236,72,153,0.15); border-color:var(--accent-pink)!important; color:var(--accent-pink)!important; }
+        .btn-edit   { background:var(--accent-violet); color:#fff!important; }
+        .btn-delete { background:rgba(239,68,68,0.12); border-color:rgba(239,68,68,0.5)!important; color:#f87171!important; }
+        .delete-confirm-bar { background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.4); border-radius:10px; padding:12px 16px; margin-bottom:16px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+        .delete-confirm-bar span { color:#f87171; flex:1; font-size:14px; }
+        .btn-confirm-yes { background:#ef4444; color:#fff; border:none; border-radius:8px; padding:7px 16px; font-weight:600; cursor:pointer; }
+        .btn-confirm-no  { background:transparent; border:1px solid rgba(255,255,255,0.2); color:var(--text-soft); border-radius:8px; padding:7px 14px; cursor:pointer; }
+        .infobox-table { width:100%; border-collapse:collapse; margin-top:4px; }
+        .infobox-table td { padding:7px 8px; border-bottom:1px solid rgba(139,92,246,0.15); font-size:14px; vertical-align:top; }
+        .infobox-table td:first-child { color:var(--text-soft); font-weight:600; width:45%; }
+        .comments-wrap { max-width:860px; margin:0 auto; padding:0 20px 40px; }
+        .comments-section { margin-top:28px; border-top:1px solid rgba(139,92,246,0.2); padding-top:20px; }
+        .comments-section>h2 { color:var(--accent-violet); margin-bottom:14px; font-size:18px; }
+        .comment { background:rgba(255,255,255,0.03); border:1px solid rgba(139,92,246,0.2); padding:12px 16px; border-radius:12px; margin-bottom:10px; }
+        .comment-form textarea { min-height:80px; margin-top:10px; resize:vertical; }
+        .comment-form button { margin-top:8px; background:var(--accent-violet); color:#fff; border:none; border-radius:8px; padding:8px 20px; font-weight:600; cursor:pointer; }
+        .comment-login-note { color:var(--text-soft); font-size:14px; margin-top:10px; }
+        .comment-login-note a { color:var(--accent-violet); }
+        #viewToast { position:fixed; bottom:24px; right:24px; background:rgba(239,68,68,0.9); color:#fff; padding:10px 18px; border-radius:10px; font-size:14px; font-weight:500; z-index:9999; opacity:0; transition:opacity 0.3s; pointer-events:none; }
+    </style>
+</head>
+<body>
+<div class="topbar">
+    <div class="logo-area">
+        <a href="index.html" class="logo" style="text-decoration:none;color:inherit">MyWiki</a>
+        <button class="theme-btn" onclick="toggleTheme()">🌓</button>
+    </div>
+    <div class="topbar-links"><a href="index.html">Main Page</a></div>
+    <div id="userPanel"></div>
+</div>
+
+<div class="layout">
+    <aside class="sidebar">
+        <h2>Contents</h2>
+        <div id="contentsBox"></div>
+    </aside>
+    <main class="content" id="content"></main>
+    <aside class="infobox" id="infobox"></aside>
+</div>
+
+<div class="comments-wrap">
+    <div class="comments-section">
+        <h2>💬 Comments</h2>
+        <div id="commentsBox"></div>
+        <div id="commentForm" class="comment-form" style="display:none">
+            <textarea id="commentInput" placeholder="Write a comment..."></textarea>
+            <button onclick="addComment()">Post comment</button>
+        </div>
+        <p id="commentLoginNote" class="comment-login-note" style="display:none">
+            <a href="login.html">Log in</a> to leave a comment.
+        </p>
+    </div>
+</div>
+
+<div id="viewToast"></div>
+<script src="auth.js"></script>
+<script src="auth-ui.js"></script>
+<script src="view.js"></script>
+</body>
+</html>

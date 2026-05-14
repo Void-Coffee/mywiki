@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Sign up — MyWiki</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .auth-wrap {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .auth-box {
+            background: var(--bg-sidebar);
+            border: 1px solid var(--accent-purple);
+            border-radius: 20px;
+            padding: 40px;
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 0 30px rgba(139,92,246,0.15);
+        }
+        .auth-box h1 {
+            margin-top: 0;
+            color: var(--accent-violet);
+        }
+        .auth-box button {
+            width: 100%;
+            padding: 12px;
+            margin-top: 5px;
+            border-radius: 10px;
+            border: none;
+            background: var(--accent-violet);
+            color: #fff;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+        .auth-box button:hover { opacity: 0.85; }
+        .auth-box p { color: var(--text-soft); margin-top: 20px; text-align: center; }
+    </style>
+</head>
+<body>
+
+<div class="topbar">
+    <div class="logo">MyWiki</div>
+    <button class="theme-btn" onclick="toggleTheme()">🌓</button>
+</div>
+
+<div class="auth-wrap">
+    <div class="auth-box">
+        <h1>Sign up</h1>
+        <input type="text"     id="regUser" placeholder="Username">
+        <input type="password" id="regPass" placeholder="Password">
+        <button onclick="register()">Create account</button>
+        <p>Already have an account? <a href="login.html">Log in</a></p>
+    </div>
+</div>
+
+<script src="auth.js"></script>
+<script>
+function toggleTheme() {
+    document.body.classList.toggle('light');
+    localStorage.setItem('theme', document.body.classList.contains('light') ? 'light' : 'dark');
+}
+if (localStorage.getItem('theme') === 'light') document.body.classList.add('light');
+</script>
+</body>
+</html>
